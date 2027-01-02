@@ -1,5 +1,7 @@
 ## Teagan Norconk ##
 
+import os
+
 import numpy as np
 import pandas as pd
 import tkinter as tk
@@ -16,6 +18,8 @@ FEATURE_NAMES = [
 	'Going_outside', # 0-7
 	'Friends_circle_size' # 0-15
 ]
+
+PATH_TO_CSV = 'data/pData.csv'
 
 
 class MainWindow(ttk.Frame):
@@ -68,15 +72,25 @@ class MainWindow(ttk.Frame):
 
 
 	def submit_values(self):
-		# Forming a dataframe
+		# Forming a prediction
 		pairs = {}
 
 		for feat, val in zip(FEATURE_NAMES, self.answers):
-			pairs[feat] = [val.get()]
+			pairs[feat] = [ float(val.get()) ]
 
 		user_df = pd.DataFrame(pairs)
 		user_psn = self.GNB.predict(user_df)[0]
+
+		user_df['Personality'] = user_psn
 		
+		# New data insertion
+		user_df.to_csv(
+			PATH_TO_CSV,
+			index = False,
+			header = False,
+			mode = 'a'
+		)
+
 		# Top Window
 		popup = tk.Toplevel(self)
 		popup.title('Prediction')
@@ -100,12 +114,12 @@ class MainWindow(ttk.Frame):
 
 
 
-
 # Main function call
 def root():
-	path = kh.dataset_download('rakeshkapilavai/extrovert-vs-introvert-behavior-data')
-	dataframe = pd.read_csv(path + '/personality_datasert.csv')
+	if not os.path.isfile(PATH_TO_CSV):
+		stock_data()
 
+	dataframe = pd.read_csv(PATH_TO_CSV)
 	classifier = train_GNB(dataframe)
 
 	display = tk.Tk()
@@ -114,6 +128,23 @@ def root():
 
 	MainWindow(display, classifier)
 	display.mainloop()
+
+
+
+# Download dataset to local filesystem
+def stock_data():
+	file = kh.dataset_download(
+		'rakeshkapilavai/extrovert-vs-introvert-behavior-data',
+		path = 'personality_datasert.csv'
+	)
+
+	df_orig = pd.read_csv(file)
+
+	df_orig.to_csv(
+		PATH_TO_CSV,
+		index = False,
+		columns = FEATURE_NAMES + ['Personality']
+	)
 
 
 
